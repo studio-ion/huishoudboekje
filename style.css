@@ -9,11 +9,11 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg:#0A0C10;--card:#15181E;--card2:#1C2028;--track:#2A303B;--ink:#F3F5F9;--muted:#A0A9B8;--line:#252A34;
-  --pos:#3DD68C;--neg:#FF7286;--mats:#5B9BFF;--sofie:#A78BFA;--samen:#2DD4BF;--on:#08111F;--shadow:none;color-scheme:dark}}
+  --bg:#1A1A1E;--card:#26262B;--card2:#303036;--track:#3A3A41;--ink:#F5F5F7;--muted:#AEAEB2;--line:#35353B;
+  --pos:#32D74B;--neg:#FF6961;--mats:#3D9BFF;--sofie:#BF5AF2;--samen:#64D2FF;--on:#FFFFFF;--shadow:none;color-scheme:dark}}
 :root[data-theme=dark]{
-  --bg:#0A0C10;--card:#15181E;--card2:#1C2028;--track:#2A303B;--ink:#F3F5F9;--muted:#A0A9B8;--line:#252A34;
-  --pos:#3DD68C;--neg:#FF7286;--mats:#5B9BFF;--sofie:#A78BFA;--samen:#2DD4BF;--on:#08111F;--shadow:none;color-scheme:dark}
+  --bg:#1A1A1E;--card:#26262B;--card2:#303036;--track:#3A3A41;--ink:#F5F5F7;--muted:#AEAEB2;--line:#35353B;
+  --pos:#32D74B;--neg:#FF6961;--mats:#3D9BFF;--sofie:#BF5AF2;--samen:#64D2FF;--on:#FFFFFF;--shadow:none;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;
@@ -462,3 +462,17 @@ body.fit #status .notes{position:absolute;right:var(--gut);z-index:25;max-width:
 .yrc span{font-size:11px;color:var(--muted)}.yrc .yb span{color:var(--ink);font-weight:700}
 .ixu .ixrk{flex:none}
 @container (max-width:760px){.yrg .yrm,.yrg .yrk,.yrg .yrb,.yrg .yrt{grid-column:1/-1;grid-row:auto}}
+
+/* ---------- Apple-glas (zelfde stijl als de Mac-app) ----------
+   Zachte kleurgloed achter de pagina; kaarten zijn mat glas. Werkt in Safari op iPad en Mac. */
+:root{--glass:color-mix(in srgb,var(--card) 62%,transparent);--glass-edge:color-mix(in srgb,var(--ink) 9%,transparent)}
+body{background:var(--bg)}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 45% at 18% 20%,color-mix(in srgb,var(--mats) 32%,transparent),transparent 70%),
+             radial-gradient(38% 42% at 85% 75%,color-mix(in srgb,var(--sofie) 24%,transparent),transparent 70%),
+             radial-gradient(30% 35% at 60% 5%,color-mix(in srgb,var(--samen) 16%,transparent),transparent 70%)}
+.w{background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);
+  box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.w.hero{background:radial-gradient(130% 160% at 0% 0%,color-mix(in srgb,var(--accent) 26%,transparent) 0%,transparent 60%),var(--glass)}
+.top{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
+.chip,.btn,.ib,.eb{background:var(--glass);border-color:var(--glass-edge);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
