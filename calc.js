@@ -52,6 +52,9 @@
         w = 1;
       }
       if (!w) return;
+      /* Een storting OP een spaarrekening is de spiegel van de storting VANAF de zichtrekening, die al als sparen telt.
+         Zo telt elke spaarbeweging maar een keer. */
+      if (t === 'sparen' && /spaar/i.test((ctx.acc[r.Rekening_ID] || {}).Type || '')) return;
       if (filter && !filter(r)) return;
       var a = r.Bedrag * w, m = ym(r.Datum), n = raw || t !== 'uitgave' ? 0 : spreadMonths(r);
       /* Loon dat na de 15de binnenkomt, is het budget van de volgende maand */
@@ -142,6 +145,9 @@
     var lastComplete = null;
     /* Een maand loopt nooit: de laatste maand met gegevens telt als afgerond. Een rekening die achterloopt, staat bij de aandachtspunten. */
     if (maxLast) lastComplete = ym(maxLast);
+    /* De lopende kalendermaand is nooit af (er komen nog kosten bij): standaard de vorige maand. */
+    var cur = ym(ctx.data.vandaag || new Date().toISOString());
+    if (lastComplete && lastComplete >= cur && ms.indexOf(prev(cur)) >= 0) lastComplete = prev(cur);
     var partial = ms.filter(function (m) { return m > lastComplete; });
     var stale = rek.filter(function (a) {
       /* Pas melden als de laatste boeking meer dan een maand oud is: de gegevens komen maandelijks binnen. */
@@ -391,17 +397,40 @@
   /* ---------- vermogen ---------- */
   /* Laatste saldo per zichtrekening (Saldi) x eigen deel, ETF-waarde (Beleggingen) en wat ontbreekt.
      Verschil met vorige maand: saldo op of voor het einde van de vorige maand. Niets wordt verzonnen. */
+  /* Saldo van een rekening op het einde van maand m: de dichtstbijzijnde meting in Saldi, aangevuld met de
+     transacties van die rekening ertussen. Zo telt een spaarrekening met enkel een recente meting ook in de
+     maanden ervoor juist mee. Geen meting = geen saldo (niets wordt verzonnen). */
+  function balanceAt(ctx, id, m) {
+    var end = m + '-' + ('0' + lastDayOf(m)).slice(-2), meas = [], tx = [];
+    (ctx.data.saldi || []).forEach(function (s) { if (s.Rekening_ID === id) meas.push({ d: String(s.Datum).slice(0, 10), v: num_(s.Saldo) }); });
+    if (!meas.length) return null;
+    meas.sort(function (x, y) { return x.d < y.d ? -1 : 1; });
+    ctx.data.transacties.forEach(function (r) { if (r.Rekening_ID === id) tx.push({ d: String(r.Datum).slice(0, 10), a: +r.Bedrag || 0 }); });
+    var before = meas.filter(function (x) { return x.d <= end; }).pop(), sum = 0;
+    if (before) {
+      tx.forEach(function (t) { if (t.d > before.d && t.d <= end) sum += t.a; });
+      var lastTx = tx.reduce(function (a, t) { return t.d > a ? t.d : a; }, before.d);
+      return { v: before.v + sum, d: lastTx < end ? lastTx : end, berekend: sum !== 0 };
+    }
+    var after = meas[0];
+    tx.forEach(function (t) { if (t.d > end && t.d <= after.d) sum += t.a; });
+    var first = tx.reduce(function (a, t) { return !a || t.d < a ? t.d : a; }, null);
+    if (!first || first > end) return null;   /* rekening bestond toen nog niet of geen gegevens */
+    return { v: after.v - sum, d: end, berekend: true };
+  }
   function wealth(ctx, view, asOf) {
     var parts = [], missing = [], byAcc = {}, end = (asOf || '9999-12') + '-31';
     (ctx.data.saldi || []).forEach(function (s) {
-      if (String(s.Datum).slice(0, 10) > end) return; (byAcc[s.Rekening_ID] = byAcc[s.Rekening_ID] || []).push({ d: String(s.Datum).slice(0, 10), v: num_(s.Saldo) }); });
+      (byAcc[s.Rekening_ID] = byAcc[s.Rekening_ID] || []).push({ d: String(s.Datum).slice(0, 10), v: num_(s.Saldo) }); });
     Object.keys(byAcc).forEach(function (id) {
       var own = ctx.own[id], a = ctx.acc[id] || {}, f;
       if (view === 'SAMEN') f = own === JOINT ? 1 : 0; else f = own === OWNER[view] ? 1 : 0;
       if (!f || /krediet/i.test(a.Type || '')) return;
       var l = byAcc[id].sort(function (x, y) { return x.d < y.d ? -1 : 1; }), last = l[l.length - 1];
-      var cut = prev(ym(last.d)) + '-31', pr = l.filter(function (x) { return x.d <= cut; }).pop();
-      parts.push({ soort: /spaar/i.test(a.Type || '') ? 'sparen' : 'rekening', naam: a.Naam || id, v: last.v * f, vorig: pr ? pr.v * f : null, datum: last.d });
+      var month = asOf || ym(last.d), now = balanceAt(ctx, id, month), before = balanceAt(ctx, id, prev(month));
+      if (!now) return;
+      parts.push({ soort: /spaar/i.test(a.Type || '') ? 'sparen' : 'rekening', naam: a.Naam || id, v: now.v * f,
+        vorig: before ? before.v * f : null, datum: now.d, berekend: now.berekend });
     });
     var bel = (ctx.data.beleggingen || []).filter(function (r) { return String(r.Datum).slice(0, 10) <= end; });
     var inv = view === 'SAMEN' ? null : investments({ own: ctx.own, acc: ctx.acc, typ: ctx.typ, data: { beleggingen: bel } }, view);
@@ -706,7 +735,7 @@
   function monthNameNl(m) { return m ? MN[+m.slice(5) - 1] : '?'; }
 
   return {
-    PERSONS: PERSONS, OWNER: OWNER, jointContrib: jointContrib, pocketRows: pocketRows, wealth: wealth, trips: trips, isCheck: isCheck, checkRows: checkRows, spreadMonths: spreadMonths, weight: weight, makeCtx: makeCtx, typeOf: typeOf, rowsFor: rowsFor, metrics: metrics,
+    PERSONS: PERSONS, OWNER: OWNER, balanceAt: balanceAt, jointContrib: jointContrib, pocketRows: pocketRows, wealth: wealth, trips: trips, isCheck: isCheck, checkRows: checkRows, spreadMonths: spreadMonths, weight: weight, makeCtx: makeCtx, typeOf: typeOf, rowsFor: rowsFor, metrics: metrics,
     inPeriod: inPeriod, months: months, lastDates: lastDates, dataQuality: dataQuality, prev: prev, addM: addM, range: range,
     byMonth: byMonth, byCategory: byCategory, catAvgPrev: catAvgPrev, recurring: recurring, isLoan: isLoan, usage: usage,
     topCounterparties: topCounterparties, largest: largest, householdSplit: householdSplit, fairness: fairness,

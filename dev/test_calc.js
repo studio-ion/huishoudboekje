@@ -78,8 +78,22 @@ ok('aliassen: fietsverzekering is geen fietslening', C.counterparty({ Tegenparti
 ok('aliassen: hoofdletters, accenten en plaatsnamen', C.counterparty({ Tegenpartij: 'FRANK ENERGIE BELGIË BV' }) === C.counterparty({ Tegenpartij: 'Frank Energie' }));
 ok('naam zonder rekeningnummer', C.cleanName('Rekening vader (BE00 1234...)') === 'Rekening vader' && !/\d{3}/.test(C.cleanName('Provisie krediet 001-2345678-90')));
 
-ok('laatste volledige maand', dq.lastComplete === '2026-10', dq.lastComplete);
-ok('geen lopende maand', dq.partialMonths.length === 0);
+ok('laatste volledige maand = vorige kalendermaand (oktober loopt nog op 20/10)', dq.lastComplete === '2026-09', dq.lastComplete);
+ok('oktober is lopend', dq.partialMonths.join() === '2026-10');
+{ const dq2 = C.dataQuality(C.makeCtx(Object.assign({}, data, { vandaag: '2026-11-05' })));
+  ok('in november is oktober de standaardmaand', dq2.lastComplete === '2026-10' && dq2.partialMonths.length === 0, dq2.lastComplete); }
+{ /* spaarrekening met enkel een recente meting: vroegere maanden uit de meting min de latere transacties */
+  const d3 = { vandaag: '2026-12-11', categorieen: [{ Categorie: 'Sparen & investeren', Type: 'sparen' }, { Categorie: 'Interne overdracht', Type: 'neutraal' }],
+    rekeningen: [{ Rekening_ID: 'Z', Eigenaar: 'Mats', Type: 'Zichtrekening' }, { Rekening_ID: 'SP', Eigenaar: 'Mats', Type: 'Spaarrekening' }],
+    saldi: [{ Rekening_ID: 'SP', Datum: '2026-12-11', Saldo: 3000 }],
+    transacties: [{ Datum: '2026-09-04', Rekening_ID: 'Z', Categorie: 'Sparen & investeren', Bedrag: -1000, Aandeel_Mats: 1, Aandeel_Sofie: 0 },
+                  { Datum: '2026-09-04', Rekening_ID: 'SP', Categorie: 'Sparen & investeren', Bedrag: 1000, Aandeel_Mats: 1, Aandeel_Sofie: 0 },
+                  { Datum: '2026-11-02', Rekening_ID: 'SP', Categorie: 'Sparen & investeren', Bedrag: 2000, Aandeel_Mats: 1, Aandeel_Sofie: 0 }] };
+  const c3 = C.makeCtx(d3);
+  eq('saldo spaarrekening eind oktober teruggerekend', C.balanceAt(c3, 'SP', '2026-10').v, 1000);
+  ok('voor de eerste transactie geen saldo', C.balanceAt(c3, 'SP', '2026-08') === null);
+  eq('storting op de spaarrekening telt niet dubbel als sparen', C.metrics(C.rowsFor(c3, 'MATS')).gespaard, 1000);
+}
 ok('kredietkaart/Revolut/af en toe nooit verouderd', dq.stale.length === 0, dq.stale.join());
 ok('Gebruik kolom: maandelijks wint van type', C.usage({ Type: 'Kredietkaart', Gebruik: 'Maandelijks' }) === 'maandelijks' && C.usage({ Type: 'Kredietkaart' }) === 'af en toe' && C.usage({ Type: 'Zichtrekening', Gebruik: 'Af en toe' }) === 'af en toe');
 const dq2 = C.dataQuality(C.makeCtx(Object.assign({}, data, { rekeningen: rek.map(a => a.Rekening_ID === 'K' ? Object.assign({}, a, { Gebruik: 'maandelijks' }) : a) })));
