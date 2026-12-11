@@ -64,6 +64,8 @@ function fetchJson(u) { return fetch(u, { cache: 'no-store' }).then(function (r)
 function load() {
   var q = new URLSearchParams(location.search);
   S.alert = '';
+  /* In de Mac-app: de app leest het blad zelf en geeft de gegevens mee (geen wachtwoord nodig). */
+  if (window.LEDGER_DATA) { try { setData(window.LEDGER_DATA, 'app'); $('#lock').hidden = true; render(); } catch (e) { fatal(e); } return Promise.resolve(); }
   if (q.get('src') === 'fixture') return fetchJson('data/fixture.json').then(function (d) { setData(d, 'fixture'); render(); }).catch(fatal);
   if (q.get('src') === 'demo' || !CFG.API_URL) return fetchJson('data/demo.json').then(function (d) { setData(d, 'demo'); render(); }).catch(fatal);
   var pw = lsGet('hb_pw');
