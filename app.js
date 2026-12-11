@@ -65,7 +65,7 @@ function load() {
   var q = new URLSearchParams(location.search);
   S.alert = '';
   /* In de Mac-app: de app leest het blad zelf en geeft de gegevens mee (geen wachtwoord nodig). */
-  if (window.LEDGER_DATA) { try { setData(window.LEDGER_DATA, 'app'); $('#lock').hidden = true; render(); } catch (e) { fatal(e); } return Promise.resolve(); }
+  if (window.LEDGER_DATA) { document.body.classList.add('inapp'); try { setData(window.LEDGER_DATA, 'app'); $('#lock').hidden = true; render(); } catch (e) { fatal(e); } return Promise.resolve(); }
   if (q.get('src') === 'fixture') return fetchJson('data/fixture.json').then(function (d) { setData(d, 'fixture'); render(); }).catch(fatal);
   if (q.get('src') === 'demo' || !CFG.API_URL) return fetchJson('data/demo.json').then(function (d) { setData(d, 'demo'); render(); }).catch(fatal);
   var pw = lsGet('hb_pw');
@@ -210,7 +210,10 @@ function grid() {
 }
 function dots() {
   var ps = L.pages(S.view), cur = page().id;
-  $('#dots').innerHTML = ps.map(function (p) { return '<button data-pg="' + p.id + '" aria-label="' + esc(p.naam) + '"' + (p.id === cur ? ' aria-current="page"' : '') + '><i></i></button>'; }).join('');
+  var ci = ps.map(function (p) { return p.id; }).indexOf(cur);
+  $('#dots').innerHTML = '<button class="pgarrow" data-pgdir="-1" aria-label="Vorige pagina"' + (ci <= 0 ? ' disabled' : '') + '>‹</button>' +
+    ps.map(function (p) { return '<button data-pg="' + p.id + '" aria-label="' + esc(p.naam) + '"' + (p.id === cur ? ' aria-current="page"' : '') + '><i></i></button>'; }).join('') +
+    '<button class="pgarrow" data-pgdir="1" aria-label="Volgende pagina"' + (ci >= ps.length - 1 ? ' disabled' : '') + '>›</button>';
 }
 /* iPad liggend: de pagina vult precies het scherm (4 rijen). Smaller of rechtop: vaste rijhoogte en scrollen. */
 var wide = function () { return innerWidth >= 1000 && innerWidth > innerHeight && innerHeight >= 600; };
@@ -309,6 +312,7 @@ document.addEventListener('click', function (e) {
     relayout(def); announce('Standaardindeling hersteld');
   }
   else if (d.pg) goPage(d.pg);
+  else if (d.pgdir) goPage(null, +d.pgdir);
   else if (d.act === 'data') showMore('dataoverzicht');
   else if (d.act === 'pockets') pocketEditor();
   else if (d.act === 'fire') fireEditor();
@@ -531,6 +535,16 @@ function applyTheme() { var t = lsGet('hb_theme') || 'auto'; if (t === 'auto') d
 applyTheme();
 window.addEventListener('online', function () { if (S.src === 'cache') load(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+/* Horizontaal scrollen met het trackpad of de muis = naar de volgende of vorige pagina (één per veeg). */
+var wx = 0, wlock = 0, wquiet;
+document.addEventListener('wheel', function (e) {
+  if (S.edit || $('#sheet') || !S.data || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  clearTimeout(wquiet); wquiet = setTimeout(function () { wx = 0; wlock = 0; }, 180);
+  if (wlock) return;
+  wx += e.deltaX;
+  if (Math.abs(wx) > 60) { wlock = 1; goPage(null, wx > 0 ? 1 : -1); wx = 0; }
+}, { passive: false });
 load();
 window.addEventListener('online', pushLayout);
 })();

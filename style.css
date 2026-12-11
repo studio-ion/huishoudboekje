@@ -272,6 +272,9 @@ button.rr.lrow::after{inset:-3px 0}
 #dots button::after{content:"";position:absolute;inset:-8px -6px}
 #dots i{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--ink) 25%,transparent);transition:width .2s}
 #dots [aria-current] i{background:var(--ink);width:20px;border-radius:4px}
+#dots{align-items:center}
+#dots .pgarrow{width:36px;height:36px;margin:0 10px;border-radius:50%;font-size:22px;line-height:1;color:var(--ink);background:var(--glass,var(--card));border:1px solid var(--glass-edge,var(--line))}
+#dots .pgarrow:disabled{opacity:.3;cursor:default}
 body.fit #foot{display:none}
 body.fit #app{padding-bottom:0}
 body.fit #status .notes{position:absolute;right:var(--gut);z-index:25;max-width:520px;box-shadow:0 12px 30px -10px rgba(0,0,0,.35);border-radius:16px}
@@ -476,3 +479,9 @@ body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none
 .w.hero{background:radial-gradient(130% 160% at 0% 0%,color-mix(in srgb,var(--accent) 26%,transparent) 0%,transparent 60%),var(--glass)}
 .top{background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
 .chip,.btn,.ib,.eb{background:var(--glass);border-color:var(--glass-edge);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+
+/* In de Mac-app: de app zorgt voor achtergrond en rand, het dashboard gebruikt de volle breedte. */
+body.inapp{background:transparent}
+body.inapp::before{display:none}
+body.inapp #app{max-width:none;padding:0 24px 12px}
+body.inapp .top{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;padding-top:4px}
