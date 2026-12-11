@@ -211,9 +211,10 @@ function grid() {
 function dots() {
   var ps = L.pages(S.view), cur = page().id;
   var ci = ps.map(function (p) { return p.id; }).indexOf(cur);
-  $('#dots').innerHTML = '<button class="pgarrow" data-pgdir="-1" aria-label="Vorige pagina"' + (ci <= 0 ? ' disabled' : '') + '>‹</button>' +
+  var arrows = !!window.LEDGER_DATA; /* enkel in de Mac-app */
+  $('#dots').innerHTML = (arrows ? '<button class="pgarrow" data-pgdir="-1" aria-label="Vorige pagina"' + (ci <= 0 ? ' disabled' : '') + '>‹</button>' : '') +
     ps.map(function (p) { return '<button data-pg="' + p.id + '" aria-label="' + esc(p.naam) + '"' + (p.id === cur ? ' aria-current="page"' : '') + '><i></i></button>'; }).join('') +
-    '<button class="pgarrow" data-pgdir="1" aria-label="Volgende pagina"' + (ci >= ps.length - 1 ? ' disabled' : '') + '>›</button>';
+    (arrows ? '<button class="pgarrow" data-pgdir="1" aria-label="Volgende pagina"' + (ci >= ps.length - 1 ? ' disabled' : '') + '>›</button>' : '');
 }
 /* iPad liggend: de pagina vult precies het scherm (4 rijen). Smaller of rechtop: vaste rijhoogte en scrollen. */
 var wide = function () { return innerWidth >= 1000 && innerWidth > innerHeight && innerHeight >= 600; };
@@ -538,7 +539,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 /* Horizontaal scrollen met het trackpad of de muis = naar de volgende of vorige pagina (één per veeg). */
 var wx = 0, wlock = 0, wquiet;
 document.addEventListener('wheel', function (e) {
-  if (S.edit || $('#sheet') || !S.data || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  if (!window.LEDGER_DATA || S.edit || $('#sheet') || !S.data || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
   e.preventDefault();
   clearTimeout(wquiet); wquiet = setTimeout(function () { wx = 0; wlock = 0; }, 180);
   if (wlock) return;
